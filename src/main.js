@@ -159,7 +159,7 @@ function update(dt) {
       empTimer = 0;
       if (lastUsedArray) {
         lastUsedArray.empLockTimer = 5.0;
-        sound.playClick();
+        sound.playEmpZap();
       }
     }
   }
