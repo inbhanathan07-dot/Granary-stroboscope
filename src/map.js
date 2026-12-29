@@ -39,6 +39,7 @@ export class GameMap {
 
     this.tiles = [];
     this.fuses = [];
+    this.strobeArrays = [];
     this.exit = { x: 0, y: 0, unlocked: false };
     this.playerSpawn = { x: 0, y: 0 };
     this.enemySpawn = { x: 0, y: 0 };
@@ -67,6 +68,15 @@ export class GameMap {
             this.fuses.push({ x: cx, y: cy, repaired: false });
           } else if (ch === "E") {
             this.exit = { x: cx, y: cy, unlocked: false };
+          } else if (ch === "G") {
+            this.strobeArrays.push({
+              x: cx,
+              y: cy,
+              angle: 0,
+              activeTimer: 0,
+              cooldown: 0,
+              flutterPhase: 0,
+            });
           }
         }
       }

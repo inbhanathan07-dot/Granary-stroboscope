@@ -72,8 +72,38 @@ function update(dt) {
   enemy.update(dt, player, map);
   updateCamera(dt);
 
-  // Check fuse box / exit interactions
+  // Update interactive stroboscope arrays near soil chutes
+  const worldMouseX = input.mouse.x + camera.x;
+  const worldMouseY = input.mouse.y + camera.y;
   let promptText = "";
+
+  for (const arr of map.strobeArrays) {
+    if (arr.cooldown > 0) arr.cooldown = Math.max(0, arr.cooldown - dt);
+    if (arr.activeTimer > 0) {
+      arr.activeTimer = Math.max(0, arr.activeTimer - dt);
+      arr.flutterPhase += dt * 28;
+      // Stun enemy if caught in active stroboscope array beam
+      const dEnemy = Math.hypot(enemy.x - arr.x, enemy.y - arr.y);
+      if (dEnemy < 260 && map.hasLineOfSight(arr.x, arr.y, enemy.x, enemy.y)) {
+        enemy.stun();
+      }
+    }
+
+    const dPlayer = Math.hypot(arr.x - player.x, arr.y - player.y);
+    if (dPlayer < CONFIG.PLAYER.INTERACT_RANGE) {
+      arr.angle = Math.atan2(worldMouseY - arr.y, worldMouseX - arr.x);
+      if (arr.cooldown <= 0) {
+        promptText = "[E / CLICK] ACTIVATE STROBOSCOPE ARRAY";
+        if (input.wasPressed("KeyE") || input.consumeClick()) {
+          arr.activeTimer = 2.4;
+          arr.cooldown = 4.5;
+          sound.playStrobe();
+        }
+      }
+    }
+  }
+
+  // Check fuse box / exit interactions
   for (const fuse of map.fuses) {
     if (!fuse.repaired && Math.hypot(fuse.x - player.x, fuse.y - player.y) < CONFIG.PLAYER.INTERACT_RANGE) {
       promptText = "[E] REPAIR FUSE BOX";

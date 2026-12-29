@@ -44,6 +44,7 @@ export class Renderer {
 
     this.drawMap(ctx, map);
     this.drawIndustrialPipes(ctx, map);
+    this.drawStrobeArrays(ctx, map);
     this.drawObjectives(ctx, map);
     this.drawEnemy(ctx, enemy);
     this.drawPlayer(ctx, player);
@@ -166,6 +167,44 @@ export class Renderer {
       }
     }
     ctx.restore();
+  }
+
+  drawStrobeArrays(ctx, map) {
+    for (const arr of map.strobeArrays) {
+      ctx.save();
+      ctx.translate(arr.x, arr.y);
+      ctx.rotate(arr.angle);
+
+      // Array housing
+      ctx.fillStyle = "#2b3036";
+      ctx.fillRect(-10, -10, 20, 20);
+      ctx.strokeStyle = arr.activeTimer > 0 ? "#ffd27d" : "#6c737d";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(-10, -10, 20, 20);
+
+      // Spinning flutter disc
+      ctx.save();
+      ctx.rotate(arr.flutterPhase);
+      ctx.strokeStyle = arr.activeTimer > 0 ? "#fff3c4" : "#8f96a0";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 7, 0, Math.PI * 2);
+      ctx.moveTo(-7, 0);
+      ctx.lineTo(7, 0);
+      ctx.stroke();
+      ctx.restore();
+
+      // Active strobe beam
+      if (arr.activeTimer > 0 && Math.sin(arr.flutterPhase * 2) > -0.2) {
+        ctx.fillStyle = "rgba(255, 228, 158, 0.22)";
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, 260, -0.28, 0.28);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
   }
 
   drawObjectives(ctx, map) {
