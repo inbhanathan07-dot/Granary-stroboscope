@@ -21,6 +21,7 @@ export class Player {
 
     this.strobeTimer = 0;
     this.strobeCooldown = 0;
+    this.flashBurstTimer = 0;
     this.fusesRepaired = 0;
   }
 
@@ -101,10 +102,17 @@ export class Player {
       this.animState = "IDLE";
     }
 
-    // Flashlight toggle
+    // Flashlight toggle + temporary powerful flash on activation
+    if (this.flashBurstTimer > 0) {
+      this.flashBurstTimer = Math.max(0, this.flashBurstTimer - dt);
+    }
+
     if (input.wasPressed("KeyF") || input.consumeClick()) {
       if (this.battery > 0) {
         this.flashlightOn = !this.flashlightOn;
+        if (this.flashlightOn) {
+          this.flashBurstTimer = 0.35;
+        }
         sound.playClick();
       }
     }

@@ -317,11 +317,12 @@ export class Renderer {
 
     // Directional flashlight cone
     if (player.flashlightOn && player.battery > 0) {
-      const range = CONFIG.FLASHLIGHT.RANGE;
-      const half = CONFIG.FLASHLIGHT.HALF_ANGLE;
+      const burstBoost = player.flashBurstTimer > 0 ? 1.28 : 1;
+      const range = CONFIG.FLASHLIGHT.RANGE * burstBoost;
+      const half = CONFIG.FLASHLIGHT.HALF_ANGLE * (player.flashBurstTimer > 0 ? 1.25 : 1);
       const coneGrad = lCtx.createRadialGradient(px, py, 12, px, py, range);
       coneGrad.addColorStop(0, "rgba(0,0,0,1)");
-      coneGrad.addColorStop(0.7, "rgba(0,0,0,0.75)");
+      coneGrad.addColorStop(0.7, "rgba(0,0,0,0.8)");
       coneGrad.addColorStop(1, "rgba(0,0,0,0)");
 
       lCtx.fillStyle = coneGrad;
@@ -333,6 +334,28 @@ export class Renderer {
     }
 
     ctx.drawImage(this.lightCanvas, 0, 0);
+
+    // Visible additive light cone & temporary flash illumination
+    if (player.flashlightOn && player.battery > 0) {
+      const burstAlpha = player.flashBurstTimer > 0 ? 0.24 : 0.1;
+      const range = CONFIG.FLASHLIGHT.RANGE * (player.flashBurstTimer > 0 ? 1.28 : 1);
+      const half = CONFIG.FLASHLIGHT.HALF_ANGLE * (player.flashBurstTimer > 0 ? 1.25 : 1);
+
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      const beamGrad = ctx.createRadialGradient(px, py, 8, px, py, range);
+      beamGrad.addColorStop(0, `rgba(255, 226, 165, ${burstAlpha})`);
+      beamGrad.addColorStop(0.6, `rgba(217, 175, 105, ${burstAlpha * 0.45})`);
+      beamGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+
+      ctx.fillStyle = beamGrad;
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.arc(px, py, range, player.angle - half, player.angle + half);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
   }
 
   drawDust(ctx) {
