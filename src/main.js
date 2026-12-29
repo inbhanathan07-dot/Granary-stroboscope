@@ -21,6 +21,10 @@ const renderer = new Renderer(canvas);
 
 let gameState = "TITLE"; // TITLE | PLAYING | GAMEOVER | VICTORY
 let currentLevel = 1;
+let level1StrobeUsed = false;
+let level1GearFrozen = false;
+let levelBannerTimer = 0;
+let levelBannerText = "";
 let map;
 let player;
 let enemy;
@@ -34,6 +38,8 @@ function showScreen(screen) {
 
 function loadLevel(level) {
   currentLevel = level;
+  level1StrobeUsed = false;
+  level1GearFrozen = false;
   map = new GameMap(level);
   player = new Player(map.playerSpawn.x, map.playerSpawn.y);
   enemy = new Enemy(map.enemySpawn.x, map.enemySpawn.y, map.patrolPoints);
@@ -90,6 +96,7 @@ function update(dt) {
         const aligned = Math.abs(Math.sin(gear.angle)) < 0.35;
         if (dGear < CONFIG.FLASHLIGHT.RANGE && aligned && map.hasLineOfSight(player.x, player.y, gear.x, gear.y)) {
           gear.freezeTimer = 3.2;
+          if (currentLevel === 1) level1GearFrozen = true;
           sound.playClick();
         }
       }
@@ -152,6 +159,7 @@ function update(dt) {
         if (input.wasPressed("KeyE") || input.consumeClick()) {
           arr.activeTimer = 2.4;
           arr.cooldown = 4.5;
+          if (currentLevel === 1) level1StrobeUsed = true;
           sound.playStrobe();
         }
       }
@@ -177,23 +185,33 @@ function update(dt) {
 
   if (!promptText && Math.hypot(map.exit.x - player.x, map.exit.y - player.y) < CONFIG.PLAYER.INTERACT_RANGE) {
     const requiredFuses = currentLevel === 1 ? 1 : CONFIG.GAME.TOTAL_FUSES;
-    if (map.exit.unlocked) {
+    const level1Ready = currentLevel !== 1 || (level1StrobeUsed && level1GearFrozen);
+    if (map.exit.unlocked && level1Ready) {
       promptText = currentLevel === 1 ? "[E] ENTER SILO 09 LIFT" : "[E] ENTER SERVICE LIFT";
       if (input.wasPressed("KeyE")) {
         if (currentLevel === 1) {
+          levelBannerText = "LEVEL 1 COMPLETE — DESCENDING TO SILO 09";
+          levelBannerTimer = 2.8;
           loadLevel(2);
           return;
         }
         gameState = "VICTORY";
         showScreen(victoryScreen);
       }
+    } else if (currentLevel === 1 && !level1Ready) {
+      promptText = "ACTIVATE STROBOSCOPE & FREEZE GEAR FIRST";
     } else {
       promptText = `SERVICE LIFT LOCKED (${player.fusesRepaired}/${requiredFuses} FUSES)`;
     }
   }
 
+  if (levelBannerTimer > 0) {
+    levelBannerTimer = Math.max(0, levelBannerTimer - dt);
+    if (!promptText) promptText = levelBannerText;
+  }
+
   if (!promptText && currentLevel === 1) {
-    promptText = "TUTORIAL: [F] FLASH TO FREEZE GEAR | [E] REPAIR FUSE & ENTER LIFT";
+    promptText = "TUTORIAL: [F] FLASH TO FREEZE GEAR | [E] STROBE & REPAIR FUSE";
   }
 
   // Check enemy catch
