@@ -111,7 +111,7 @@ function update(dt) {
         const dGear = Math.hypot(gear.x - player.x, gear.y - player.y);
         const aligned = Math.abs(Math.sin(gear.angle)) < 0.35;
         if (dGear < CONFIG.FLASHLIGHT.RANGE && aligned && map.hasLineOfSight(player.x, player.y, gear.x, gear.y)) {
-          gear.freezeTimer = 3.2;
+          gear.freezeTimer = currentLevel === 1 ? 5.0 : 2.6;
           if (currentLevel === 1) level1GearFrozen = true;
           sound.playClick();
         }
@@ -169,10 +169,10 @@ function update(dt) {
   // Periodic EMP pulses in Level 2
   if (currentLevel === 2) {
     empTimer += dt;
-    if (empTimer >= 10.0) {
+    if (empTimer >= 7.5) {
       empTimer = 0;
       if (lastUsedArray) {
-        lastUsedArray.empLockTimer = 5.0;
+        lastUsedArray.empLockTimer = 6.0;
         sound.playEmpZap();
       }
     }

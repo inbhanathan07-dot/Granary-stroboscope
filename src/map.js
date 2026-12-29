@@ -100,10 +100,10 @@ export class GameMap {
     if (this.level === 1) {
       this.patrolPoints = [{ x: 12.5 * this.tileSize, y: 3.5 * this.tileSize }];
       this.gears = [
-        { x: 7.5 * this.tileSize, y: 1.5 * this.tileSize, radius: 20, angle: 0, speed: 5.5, freezeTimer: 0 },
+        { x: 7.5 * this.tileSize, y: 1.5 * this.tileSize, radius: 20, angle: 0, speed: 3.8, freezeTimer: 0 },
       ];
       this.hoppers = [
-        { x: 10.5 * this.tileSize, y: 4.5 * this.tileSize, radius: 18, timer: 0, cycle: 5.5, state: "SAFE" },
+        { x: 10.5 * this.tileSize, y: 4.5 * this.tileSize, radius: 18, timer: 0, cycle: 7.0, state: "SAFE" },
       ];
       this.enemySpawn = { x: -200, y: -200 };
       return;
@@ -121,12 +121,12 @@ export class GameMap {
 
     // Fast-spinning industrial gears (split-lane machinery)
     this.gears = [
-      { x: 8.5 * this.tileSize, y: 5.5 * this.tileSize, radius: 20, angle: 0, speed: 6.5, freezeTimer: 0 },
-      { x: 16.5 * this.tileSize, y: 5.5 * this.tileSize, radius: 20, angle: 1.1, speed: -7.2, freezeTimer: 0 },
-      { x: 8.5 * this.tileSize, y: 12.5 * this.tileSize, radius: 20, angle: 0.5, speed: 7.0, freezeTimer: 0 },
-      { x: 16.5 * this.tileSize, y: 12.5 * this.tileSize, radius: 20, angle: 2.0, speed: -6.8, freezeTimer: 0 },
-      { x: 12.5 * this.tileSize, y: 2.5 * this.tileSize, radius: 20, angle: 0.8, speed: 7.8, freezeTimer: 0 },
-      { x: 12.5 * this.tileSize, y: 14.5 * this.tileSize, radius: 20, angle: 1.7, speed: -7.5, freezeTimer: 0 },
+      { x: 8.5 * this.tileSize, y: 5.5 * this.tileSize, radius: 20, angle: 0, speed: 8.5, freezeTimer: 0 },
+      { x: 16.5 * this.tileSize, y: 5.5 * this.tileSize, radius: 20, angle: 1.1, speed: -9.0, freezeTimer: 0 },
+      { x: 8.5 * this.tileSize, y: 12.5 * this.tileSize, radius: 20, angle: 0.5, speed: 8.8, freezeTimer: 0 },
+      { x: 16.5 * this.tileSize, y: 12.5 * this.tileSize, radius: 20, angle: 2.0, speed: -8.6, freezeTimer: 0 },
+      { x: 12.5 * this.tileSize, y: 2.5 * this.tileSize, radius: 20, angle: 0.8, speed: 9.5, freezeTimer: 0 },
+      { x: 12.5 * this.tileSize, y: 14.5 * this.tileSize, radius: 20, angle: 1.7, speed: -9.2, freezeTimer: 0 },
     ];
 
     // Clogged auger hopper hazards
