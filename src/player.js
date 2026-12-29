@@ -11,6 +11,9 @@ export class Player {
     this.isGrounded = true;
     this.radius = CONFIG.PLAYER.RADIUS;
     this.angle = 0;
+    this.facingAngle = 0;
+    this.animState = "IDLE"; // IDLE | WALK | JUMP | FALL
+    this.animTime = 0;
 
     this.stamina = CONFIG.PLAYER.MAX_STAMINA;
     this.battery = CONFIG.PLAYER.MAX_BATTERY;
@@ -22,10 +25,15 @@ export class Player {
   }
 
   update(dt, input, camera, map, sound) {
-    // Aim toward mouse in world space
+    // Aim toward mouse in world space with smooth facing transition
     const worldMouseX = input.mouse.x + camera.x;
     const worldMouseY = input.mouse.y + camera.y;
-    this.angle = Math.atan2(worldMouseY - this.y, worldMouseX - this.x);
+    const targetAngle = Math.atan2(worldMouseY - this.y, worldMouseX - this.x);
+    let diff = targetAngle - this.facingAngle;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    this.facingAngle += diff * Math.min(1, 14 * dt);
+    this.angle = this.facingAngle;
 
     // Movement input
     let mx = 0;
@@ -80,6 +88,17 @@ export class Player {
         this.vz = 0;
         this.isGrounded = true;
       }
+    }
+
+    // Update animation state
+    this.animTime += dt;
+    const speed = Math.hypot(this.vx, this.vy);
+    if (!this.isGrounded) {
+      this.animState = this.vz >= 0 ? "JUMP" : "FALL";
+    } else if (speed > 18) {
+      this.animState = "WALK";
+    } else {
+      this.animState = "IDLE";
     }
 
     // Flashlight toggle

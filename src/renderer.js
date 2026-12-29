@@ -200,10 +200,30 @@ export class Renderer {
     ctx.fill();
 
     const scale = 1 + player.z * 0.004;
-    ctx.translate(player.x, player.y - player.z * 0.45);
-    ctx.scale(scale, scale);
-    ctx.rotate(player.angle);
+    let breath = 1;
+    let stride = 0;
+    if (player.animState === "IDLE") {
+      breath = 1 + Math.sin(player.animTime * 3) * 0.035;
+    } else if (player.animState === "WALK") {
+      stride = Math.sin(player.animTime * 12) * 5;
+    } else if (player.animState === "JUMP") {
+      breath = 1.08;
+    } else if (player.animState === "FALL") {
+      breath = 0.94;
+    }
 
+    ctx.translate(player.x, player.y - player.z * 0.45);
+    ctx.scale(scale * breath, scale * breath);
+    ctx.rotate(player.facingAngle);
+
+    // Animated feet / stride
+    ctx.fillStyle = "#7a7263";
+    ctx.beginPath();
+    ctx.arc(stride, -6, 4, 0, Math.PI * 2);
+    ctx.arc(-stride, 6, 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Torso / head
     ctx.fillStyle = "#c9bfa8";
     ctx.beginPath();
     ctx.arc(0, 0, player.radius, 0, Math.PI * 2);
