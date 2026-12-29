@@ -43,14 +43,16 @@ export class Renderer {
     ctx.translate(-camera.x, -camera.y);
 
     this.drawMap(ctx, map);
+    this.drawIndustrialPipes(ctx, map);
     this.drawObjectives(ctx, map);
     this.drawEnemy(ctx, enemy);
     this.drawPlayer(ctx, player);
 
     ctx.restore();
 
-    this.drawLighting(ctx, player, camera);
+    this.drawLighting(ctx, map, player, camera);
     this.drawDust(ctx);
+    this.drawVignette(ctx);
     this.drawHUD(ctx, player, map, promptText);
   }
 
@@ -63,32 +65,107 @@ export class Renderer {
         const y = r * ts;
 
         if (t === "#" || t === "S") {
-          ctx.fillStyle = t === "S" ? "#262320" : "#181a1d";
+          // Terraced soil & reinforced concrete walls
+          ctx.fillStyle = t === "S" ? "#241e19" : "#191512";
           ctx.fillRect(x, y, ts, ts);
-          ctx.strokeStyle = "#2b2f36";
+
+          // Soil strata / terrace lines
+          ctx.strokeStyle = t === "S" ? "#342a21" : "#26201b";
           ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(x + 4, y + ts * 0.3);
+          ctx.lineTo(x + ts - 4, y + ts * 0.3);
+          ctx.moveTo(x + 6, y + ts * 0.68);
+          ctx.lineTo(x + ts - 6, y + ts * 0.68);
+          ctx.stroke();
+
+          // Outer retaining border
+          ctx.strokeStyle = "#2d2a27";
           ctx.strokeRect(x + 0.5, y + 0.5, ts - 1, ts - 1);
 
           if (t === "S") {
+            // Cylindrical grain silo / chute hopper
             ctx.beginPath();
             ctx.arc(x + ts / 2, y + ts / 2, ts * 0.36, 0, Math.PI * 2);
-            ctx.strokeStyle = "#3e372f";
+            ctx.fillStyle = "#2e2720";
+            ctx.fill();
+            ctx.strokeStyle = "#524638";
             ctx.lineWidth = 2;
             ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(x + ts / 2, y + ts / 2, ts * 0.14, 0, Math.PI * 2);
+            ctx.fillStyle = "#120f0c";
+            ctx.fill();
+          }
+
+          // Drop shadow onto floor below for terraced depth
+          if (r + 1 < map.rows && !map.isSolid(c, r + 1)) {
+            const shadowGrad = ctx.createLinearGradient(x, y + ts, x, y + ts + 14);
+            shadowGrad.addColorStop(0, "rgba(0, 0, 0, 0.65)");
+            shadowGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+            ctx.fillStyle = shadowGrad;
+            ctx.fillRect(x, y + ts, ts, 14);
           }
         } else {
-          ctx.fillStyle = t === "G" ? "#2a2318" : "#111316";
+          // Metal grated platform floor
+          ctx.fillStyle = t === "G" ? "#261f15" : "#121417";
           ctx.fillRect(x, y, ts, ts);
 
+          // Subtle metal grate lines
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.03)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(x, y + ts * 0.5);
+          ctx.lineTo(x + ts, y + ts * 0.5);
+          ctx.moveTo(x + ts * 0.5, y);
+          ctx.lineTo(x + ts * 0.5, y + ts);
+          ctx.stroke();
+
           if (t === "G") {
-            ctx.fillStyle = "rgba(186, 146, 78, 0.16)";
+            // Grain chute spill mound
+            const grainGrad = ctx.createRadialGradient(
+              x + ts * 0.5,
+              y + ts * 0.5,
+              3,
+              x + ts * 0.5,
+              y + ts * 0.5,
+              ts * 0.42
+            );
+            grainGrad.addColorStop(0, "rgba(196, 152, 74, 0.34)");
+            grainGrad.addColorStop(1, "rgba(120, 88, 38, 0)");
+            ctx.fillStyle = grainGrad;
             ctx.beginPath();
-            ctx.arc(x + ts * 0.5, y + ts * 0.5, ts * 0.35, 0, Math.PI * 2);
+            ctx.arc(x + ts * 0.5, y + ts * 0.5, ts * 0.42, 0, Math.PI * 2);
             ctx.fill();
           }
         }
       }
     }
+  }
+
+  drawIndustrialPipes(ctx, map) {
+    const ts = map.tileSize;
+    ctx.save();
+    ctx.strokeStyle = "#3a312a";
+    ctx.lineWidth = 5;
+
+    // Horizontal overhead pipes along upper and lower catwalks
+    const pipeRows = [2, 14];
+    for (const r of pipeRows) {
+      const py = r * ts + 8;
+      ctx.beginPath();
+      ctx.moveTo(ts, py);
+      ctx.lineTo(map.width - ts, py);
+      ctx.stroke();
+
+      // Pipe flange joints
+      ctx.fillStyle = "#52463c";
+      for (let x = ts * 2; x < map.width - ts; x += ts * 3) {
+        ctx.fillRect(x - 2, py - 5, 4, 10);
+      }
+    }
+    ctx.restore();
   }
 
   drawObjectives(ctx, map) {
@@ -154,7 +231,7 @@ export class Renderer {
     ctx.restore();
   }
 
-  drawLighting(ctx, player, camera) {
+  drawLighting(ctx, map, player, camera) {
     const lCtx = this.lightCtx;
     const { width, height } = this.lightCanvas;
 
@@ -170,6 +247,29 @@ export class Renderer {
     const py = player.y - camera.y;
 
     lCtx.globalCompositeOperation = "destination-out";
+
+    // Dim emergency glow around fuse boxes and exit
+    for (const fuse of map.fuses) {
+      const fx = fuse.x - camera.x;
+      const fy = fuse.y - camera.y;
+      const fGrad = lCtx.createRadialGradient(fx, fy, 4, fx, fy, 46);
+      fGrad.addColorStop(0, "rgba(0,0,0,0.55)");
+      fGrad.addColorStop(1, "rgba(0,0,0,0)");
+      lCtx.fillStyle = fGrad;
+      lCtx.beginPath();
+      lCtx.arc(fx, fy, 46, 0, Math.PI * 2);
+      lCtx.fill();
+    }
+
+    const ex = map.exit.x - camera.x;
+    const ey = map.exit.y - camera.y;
+    const eGrad = lCtx.createRadialGradient(ex, ey, 6, ex, ey, 64);
+    eGrad.addColorStop(0, "rgba(0,0,0,0.65)");
+    eGrad.addColorStop(1, "rgba(0,0,0,0)");
+    lCtx.fillStyle = eGrad;
+    lCtx.beginPath();
+    lCtx.arc(ex, ey, 64, 0, Math.PI * 2);
+    lCtx.fill();
 
     // Soft ambient aura around player
     const ambGrad = lCtx.createRadialGradient(
@@ -216,6 +316,22 @@ export class Renderer {
       ctx.fill();
     }
     ctx.globalAlpha = 1;
+  }
+
+  drawVignette(ctx) {
+    const { width, height } = this.canvas;
+    const vig = ctx.createRadialGradient(
+      width / 2,
+      height / 2,
+      height * 0.3,
+      width / 2,
+      height / 2,
+      width * 0.72
+    );
+    vig.addColorStop(0, "rgba(0, 0, 0, 0)");
+    vig.addColorStop(1, "rgba(0, 0, 0, 0.58)");
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, width, height);
   }
 
   drawHUD(ctx, player, map, promptText) {
