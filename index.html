@@ -28,19 +28,28 @@
           <div><span>Shift</span> Sprint</div>
           <div><span>E</span> Repair Fuse Box</div>
         </div>
-        <button id="start-btn" class="btn">ENTER THE SILO</button>
+        <div class="menu-actions">
+          <button id="start-btn" class="btn">ENTER THE SILO</button>
+          <button id="sound-btn" class="btn btn-secondary">SOUND: ON</button>
+        </div>
       </div>
 
       <div id="gameover-screen" class="screen">
         <h2 class="danger">SIGNAL LOST</h2>
         <p id="gameover-reason">The Husk claimed you in the grain dust.</p>
-        <button id="retry-btn" class="btn">TRY AGAIN</button>
+        <div class="menu-actions">
+          <button id="retry-btn" class="btn">RESTART</button>
+          <button id="menu-btn-over" class="btn btn-secondary">MAIN MENU</button>
+        </div>
       </div>
 
       <div id="victory-screen" class="screen">
         <h2 class="success">LIFT POWERED</h2>
         <p>You escaped Silo 09 before the machinery seized.</p>
-        <button id="play-again-btn" class="btn">PLAY AGAIN</button>
+        <div class="menu-actions">
+          <button id="play-again-btn" class="btn">PLAY AGAIN</button>
+          <button id="menu-btn-win" class="btn btn-secondary">MAIN MENU</button>
+        </div>
       </div>
     </div>
   </div>

@@ -12,8 +12,11 @@ const gameoverScreen = document.getElementById("gameover-screen");
 const victoryScreen = document.getElementById("victory-screen");
 
 const startBtn = document.getElementById("start-btn");
+const soundBtn = document.getElementById("sound-btn");
 const retryBtn = document.getElementById("retry-btn");
 const playAgainBtn = document.getElementById("play-again-btn");
+const menuBtnOver = document.getElementById("menu-btn-over");
+const menuBtnWin = document.getElementById("menu-btn-win");
 
 const input = new InputHandler(canvas);
 const sound = new SoundEngine();
@@ -275,6 +278,19 @@ function loop(timestamp) {
 startBtn.addEventListener("click", startGame);
 retryBtn.addEventListener("click", startGame);
 playAgainBtn.addEventListener("click", startGame);
+
+soundBtn.addEventListener("click", () => {
+  const muted = sound.toggleMute();
+  soundBtn.textContent = muted ? "SOUND: OFF" : "SOUND: ON";
+});
+
+function returnToMenu() {
+  gameState = "TITLE";
+  showScreen(titleScreen);
+}
+
+menuBtnOver.addEventListener("click", returnToMenu);
+menuBtnWin.addEventListener("click", returnToMenu);
 
 requestAnimationFrame((ts) => {
   lastTime = ts;
