@@ -1,0 +1,126 @@
+import { CONFIG } from "./config.js";
+import { InputHandler } from "./input.js";
+import { SoundEngine } from "./audio.js";
+import { GameMap } from "./map.js";
+import { Player } from "./player.js";
+import { Enemy } from "./enemy.js";
+import { Renderer } from "./renderer.js";
+
+const canvas = document.getElementById("gameCanvas");
+const titleScreen = document.getElementById("title-screen");
+const gameoverScreen = document.getElementById("gameover-screen");
+const victoryScreen = document.getElementById("victory-screen");
+
+const startBtn = document.getElementById("start-btn");
+const retryBtn = document.getElementById("retry-btn");
+const playAgainBtn = document.getElementById("play-again-btn");
+
+const input = new InputHandler(canvas);
+const sound = new SoundEngine();
+const renderer = new Renderer(canvas);
+
+let gameState = "TITLE"; // TITLE | PLAYING | GAMEOVER | VICTORY
+let map;
+let player;
+let enemy;
+let camera = { x: 0, y: 0 };
+let lastTime = 0;
+
+function showScreen(screen) {
+  [titleScreen, gameoverScreen, victoryScreen].forEach((el) => el.classList.remove("active"));
+  if (screen) screen.classList.add("active");
+}
+
+function startGame() {
+  sound.init();
+  sound.resume();
+
+  map = new GameMap();
+  player = new Player(map.playerSpawn.x, map.playerSpawn.y);
+  enemy = new Enemy(map.enemySpawn.x, map.enemySpawn.y, map.patrolPoints);
+  gameState = "PLAYING";
+  showScreen(null);
+}
+
+function updateCamera() {
+  const targetX = player.x - canvas.width / 2;
+  const targetY = player.y - canvas.height / 2;
+  camera.x = Math.max(0, Math.min(targetX, map.width - canvas.width));
+  camera.y = Math.max(0, Math.min(targetY, map.height - canvas.height));
+}
+
+function update(dt) {
+  renderer.updateDust(dt);
+  if (gameState !== "PLAYING") return;
+
+  const { strobeTriggered } = player.update(dt, input, camera, map, sound);
+
+  if (strobeTriggered) {
+    const dist = Math.hypot(enemy.x - player.x, enemy.y - player.y);
+    if (dist < CONFIG.FLASHLIGHT.RANGE * 1.1 && map.hasLineOfSight(player.x, player.y, enemy.x, enemy.y)) {
+      enemy.stun();
+    }
+  }
+
+  enemy.update(dt, player, map);
+  updateCamera();
+
+  // Check fuse box / exit interactions
+  let promptText = "";
+  for (const fuse of map.fuses) {
+    if (!fuse.repaired && Math.hypot(fuse.x - player.x, fuse.y - player.y) < CONFIG.PLAYER.INTERACT_RANGE) {
+      promptText = "[E] REPAIR FUSE BOX";
+      if (input.wasPressed("KeyE")) {
+        fuse.repaired = true;
+        player.fusesRepaired += 1;
+        sound.playRepair();
+        if (player.fusesRepaired >= CONFIG.GAME.TOTAL_FUSES) {
+          map.exit.unlocked = true;
+        }
+      }
+      break;
+    }
+  }
+
+  if (!promptText && Math.hypot(map.exit.x - player.x, map.exit.y - player.y) < CONFIG.PLAYER.INTERACT_RANGE) {
+    if (map.exit.unlocked) {
+      promptText = "[E] ENTER SERVICE LIFT";
+      if (input.wasPressed("KeyE")) {
+        gameState = "VICTORY";
+        showScreen(victoryScreen);
+      }
+    } else {
+      promptText = `SERVICE LIFT LOCKED (${player.fusesRepaired}/${CONFIG.GAME.TOTAL_FUSES} FUSES)`;
+    }
+  }
+
+  // Check enemy catch
+  if (
+    enemy.state !== "STUNNED" &&
+    Math.hypot(enemy.x - player.x, enemy.y - player.y) < CONFIG.ENEMY.CATCH_DISTANCE
+  ) {
+    sound.playJumpscare();
+    gameState = "GAMEOVER";
+    showScreen(gameoverScreen);
+  }
+
+  renderer.render({ map, player, enemy, camera, promptText });
+  input.endFrame();
+}
+
+function loop(timestamp) {
+  const dt = Math.min(0.05, (timestamp - lastTime) / 1000 || 0);
+  lastTime = timestamp;
+
+  update(dt);
+  requestAnimationFrame(loop);
+}
+
+startBtn.addEventListener("click", startGame);
+retryBtn.addEventListener("click", startGame);
+playAgainBtn.addEventListener("click", startGame);
+
+requestAnimationFrame((ts) => {
+  lastTime = ts;
+  requestAnimationFrame(loop);
+});

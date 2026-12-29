@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GRANARY STROBE — Silo 9</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="gameCanvas" width="960" height="600"></canvas>
+
+    <div id="ui-overlay">
+      <div id="title-screen" class="screen active">
+        <div class="grain-badge">FACILITY // SILO-09</div>
+        <h1>GRANARY STROBE</h1>
+        <p class="subtitle">
+          Power has failed in the lower grain elevator. Restore all <strong>4 Fuse Boxes</strong>
+          and reach the <strong>Service Lift</strong> before the Husk finds you in the dark.
+        </p>
+        <div class="controls-grid">
+          <div><span>WASD / Arrows</span> Move</div>
+          <div><span>Mouse</span> Aim Flashlight</div>
+          <div><span>F / Left Click</span> Toggle Light</div>
+          <div><span>Space</span> Strobe Pulse (Stuns)</div>
+          <div><span>Shift</span> Sprint</div>
+          <div><span>E</span> Repair Fuse Box</div>
+        </div>
+        <button id="start-btn" class="btn">ENTER THE SILO</button>
+      </div>
+
+      <div id="gameover-screen" class="screen">
+        <h2 class="danger">SIGNAL LOST</h2>
+        <p id="gameover-reason">The Husk claimed you in the grain dust.</p>
+        <button id="retry-btn" class="btn">TRY AGAIN</button>
+      </div>
+
+      <div id="victory-screen" class="screen">
+        <h2 class="success">LIFT POWERED</h2>
+        <p>You escaped Silo 09 before the machinery seized.</p>
+        <button id="play-again-btn" class="btn">PLAY AGAIN</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

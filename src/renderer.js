@@ -1,0 +1,266 @@
+import { CONFIG } from "./config.js";
+
+export class Renderer {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext("2d");
+
+    // Offscreen canvas for dynamic darkness & flashlight mask
+    this.lightCanvas = document.createElement("canvas");
+    this.lightCanvas.width = canvas.width;
+    this.lightCanvas.height = canvas.height;
+    this.lightCtx = this.lightCanvas.getContext("2d");
+
+    // Floating grain dust motes
+    this.dust = Array.from({ length: CONFIG.GAME.DUST_COUNT }, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      r: 0.8 + Math.random() * 1.8,
+      vx: -8 + Math.random() * 16,
+      vy: 6 + Math.random() * 14,
+      alpha: 0.15 + Math.random() * 0.35,
+    }));
+  }
+
+  updateDust(dt) {
+    for (const p of this.dust) {
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      if (p.x < 0) p.x = this.canvas.width;
+      if (p.x > this.canvas.width) p.x = 0;
+      if (p.y > this.canvas.height) p.y = 0;
+    }
+  }
+
+  render(state) {
+    const { ctx, canvas } = this;
+    const { map, player, enemy, camera, promptText } = state;
+
+    ctx.fillStyle = "#08090a";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.save();
+    ctx.translate(-camera.x, -camera.y);
+
+    this.drawMap(ctx, map);
+    this.drawObjectives(ctx, map);
+    this.drawEnemy(ctx, enemy);
+    this.drawPlayer(ctx, player);
+
+    ctx.restore();
+
+    this.drawLighting(ctx, player, camera);
+    this.drawDust(ctx);
+    this.drawHUD(ctx, player, map, promptText);
+  }
+
+  drawMap(ctx, map) {
+    const ts = map.tileSize;
+    for (let r = 0; r < map.rows; r++) {
+      for (let c = 0; c < map.cols; c++) {
+        const t = map.tiles[r][c];
+        const x = c * ts;
+        const y = r * ts;
+
+        if (t === "#" || t === "S") {
+          ctx.fillStyle = t === "S" ? "#262320" : "#181a1d";
+          ctx.fillRect(x, y, ts, ts);
+          ctx.strokeStyle = "#2b2f36";
+          ctx.lineWidth = 1;
+          ctx.strokeRect(x + 0.5, y + 0.5, ts - 1, ts - 1);
+
+          if (t === "S") {
+            ctx.beginPath();
+            ctx.arc(x + ts / 2, y + ts / 2, ts * 0.36, 0, Math.PI * 2);
+            ctx.strokeStyle = "#3e372f";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          }
+        } else {
+          ctx.fillStyle = t === "G" ? "#2a2318" : "#111316";
+          ctx.fillRect(x, y, ts, ts);
+
+          if (t === "G") {
+            ctx.fillStyle = "rgba(186, 146, 78, 0.16)";
+            ctx.beginPath();
+            ctx.arc(x + ts * 0.5, y + ts * 0.5, ts * 0.35, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+    }
+  }
+
+  drawObjectives(ctx, map) {
+    for (const fuse of map.fuses) {
+      ctx.save();
+      ctx.translate(fuse.x, fuse.y);
+      ctx.fillStyle = fuse.repaired ? "#3f7a4d" : "#8c5627";
+      ctx.fillRect(-10, -10, 20, 20);
+      ctx.strokeStyle = fuse.repaired ? "#7ee094" : "#f0a848";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(-10, -10, 20, 20);
+      ctx.restore();
+    }
+
+    const { exit } = map;
+    ctx.save();
+    ctx.translate(exit.x, exit.y);
+    ctx.fillStyle = exit.unlocked ? "rgba(95, 158, 110, 0.35)" : "rgba(130, 45, 45, 0.3)";
+    ctx.fillRect(-16, -16, 32, 32);
+    ctx.strokeStyle = exit.unlocked ? "#6bd184" : "#b84444";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(-16, -16, 32, 32);
+    ctx.restore();
+  }
+
+  drawPlayer(ctx, player) {
+    ctx.save();
+    ctx.translate(player.x, player.y);
+    ctx.rotate(player.angle);
+
+    ctx.fillStyle = "#c9bfa8";
+    ctx.beginPath();
+    ctx.arc(0, 0, player.radius, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Flashlight barrel
+    ctx.fillStyle = "#595e66";
+    ctx.fillRect(player.radius - 3, -3, 10, 6);
+    ctx.restore();
+  }
+
+  drawEnemy(ctx, enemy) {
+    ctx.save();
+    const jitterX = enemy.state === "STUNNED" ? Math.sin(enemy.twitch * 3) * 3 : 0;
+    const jitterY = enemy.state === "STUNNED" ? Math.cos(enemy.twitch * 3) * 3 : 0;
+    ctx.translate(enemy.x + jitterX, enemy.y + jitterY);
+    ctx.rotate(enemy.angle);
+
+    ctx.fillStyle = enemy.state === "STUNNED" ? "#6d655c" : "#1c1817";
+    ctx.beginPath();
+    ctx.arc(0, 0, enemy.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#4b2c2c";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Glowing eyes
+    ctx.fillStyle = enemy.state === "STUNNED" ? "#ffd27d" : "#e03c3c";
+    ctx.beginPath();
+    ctx.arc(6, -5, 2.5, 0, Math.PI * 2);
+    ctx.arc(6, 5, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  drawLighting(ctx, player, camera) {
+    const lCtx = this.lightCtx;
+    const { width, height } = this.lightCanvas;
+
+    lCtx.globalCompositeOperation = "source-over";
+    lCtx.clearRect(0, 0, width, height);
+
+    // Strobe flash briefly illuminates the whole room
+    const darknessAlpha = player.strobeTimer > 0 ? 0.18 : 0.94;
+    lCtx.fillStyle = `rgba(4, 5, 7, ${darknessAlpha})`;
+    lCtx.fillRect(0, 0, width, height);
+
+    const px = player.x - camera.x;
+    const py = player.y - camera.y;
+
+    lCtx.globalCompositeOperation = "destination-out";
+
+    // Soft ambient aura around player
+    const ambGrad = lCtx.createRadialGradient(
+      px,
+      py,
+      8,
+      px,
+      py,
+      CONFIG.FLASHLIGHT.AMBIENT_RADIUS
+    );
+    ambGrad.addColorStop(0, "rgba(0,0,0,0.9)");
+    ambGrad.addColorStop(1, "rgba(0,0,0,0)");
+    lCtx.fillStyle = ambGrad;
+    lCtx.beginPath();
+    lCtx.arc(px, py, CONFIG.FLASHLIGHT.AMBIENT_RADIUS, 0, Math.PI * 2);
+    lCtx.fill();
+
+    // Directional flashlight cone
+    if (player.flashlightOn && player.battery > 0) {
+      const range = CONFIG.FLASHLIGHT.RANGE;
+      const half = CONFIG.FLASHLIGHT.HALF_ANGLE;
+      const coneGrad = lCtx.createRadialGradient(px, py, 12, px, py, range);
+      coneGrad.addColorStop(0, "rgba(0,0,0,1)");
+      coneGrad.addColorStop(0.7, "rgba(0,0,0,0.75)");
+      coneGrad.addColorStop(1, "rgba(0,0,0,0)");
+
+      lCtx.fillStyle = coneGrad;
+      lCtx.beginPath();
+      lCtx.moveTo(px, py);
+      lCtx.arc(px, py, range, player.angle - half, player.angle + half);
+      lCtx.closePath();
+      lCtx.fill();
+    }
+
+    ctx.drawImage(this.lightCanvas, 0, 0);
+  }
+
+  drawDust(ctx) {
+    ctx.fillStyle = "#d8c39e";
+    for (const p of this.dust) {
+      ctx.globalAlpha = p.alpha;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  drawHUD(ctx, player, map, promptText) {
+    ctx.save();
+    ctx.font = "13px 'Courier New', monospace";
+
+    // Top-left status bars
+    const barW = 150;
+    const barH = 10;
+
+    ctx.fillStyle = "rgba(10, 12, 14, 0.75)";
+    ctx.fillRect(14, 14, 240, 74);
+    ctx.strokeStyle = "#2b3036";
+    ctx.strokeRect(14, 14, 240, 74);
+
+    ctx.fillStyle = "#d7d2c8";
+    ctx.fillText("BATTERY", 24, 34);
+    ctx.fillStyle = "#22262b";
+    ctx.fillRect(92, 24, barW, barH);
+    ctx.fillStyle = player.battery > 25 ? "#d99b38" : "#b83232";
+    ctx.fillRect(92, 24, (player.battery / CONFIG.PLAYER.MAX_BATTERY) * barW, barH);
+
+    ctx.fillStyle = "#d7d2c8";
+    ctx.fillText("STAMINA", 24, 56);
+    ctx.fillStyle = "#22262b";
+    ctx.fillRect(92, 46, barW, barH);
+    ctx.fillStyle = "#6c9e78";
+    ctx.fillRect(92, 46, (player.stamina / CONFIG.PLAYER.MAX_STAMINA) * barW, barH);
+
+    ctx.fillStyle = "#d99b38";
+    ctx.fillText(
+      `FUSES: ${player.fusesRepaired} / ${CONFIG.GAME.TOTAL_FUSES}`,
+      24,
+      78
+    );
+
+    if (promptText) {
+      ctx.font = "bold 15px 'Courier New', monospace";
+      const tw = ctx.measureText(promptText).width;
+      ctx.fillStyle = "rgba(8, 10, 12, 0.85)";
+      ctx.fillRect(this.canvas.width / 2 - tw / 2 - 14, this.canvas.height - 58, tw + 28, 30);
+      ctx.fillStyle = "#f0c272";
+      ctx.fillText(promptText, this.canvas.width / 2 - tw / 2, this.canvas.height - 38);
+    }
+
+    ctx.restore();
+  }
+}
