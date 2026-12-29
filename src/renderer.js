@@ -44,7 +44,7 @@ export class Renderer {
 
   render(state) {
     const { ctx, canvas } = this;
-    const { map, player, enemy, camera, promptText } = state;
+    const { map, player, enemy, camera, promptText, currentLevel, empTimer } = state;
 
     ctx.fillStyle = "#08090a";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -68,7 +68,7 @@ export class Renderer {
     this.drawDust(ctx);
     this.drawVignette(ctx);
     this.drawDistortion(ctx);
-    this.drawHUD(ctx, player, map, promptText);
+    this.drawHUD(ctx, player, map, promptText, currentLevel, empTimer);
   }
 
   drawMap(ctx, map) {
@@ -584,39 +584,70 @@ export class Renderer {
     ctx.fillRect(0, 0, width, height);
   }
 
-  drawHUD(ctx, player, map, promptText) {
+  drawHUD(ctx, player, map, promptText, currentLevel = 1, empTimer = 0) {
     ctx.save();
-    ctx.font = "13px 'Courier New', monospace";
+    ctx.font = "12px 'Courier New', monospace";
 
-    // Top-left status bars
-    const barW = 150;
-    const barH = 10;
-
-    ctx.fillStyle = "rgba(10, 12, 14, 0.75)";
-    ctx.fillRect(14, 14, 240, 74);
-    ctx.strokeStyle = "#2b3036";
-    ctx.strokeRect(14, 14, 240, 74);
-
-    ctx.fillStyle = "#d7d2c8";
-    ctx.fillText("BATTERY", 24, 34);
-    ctx.fillStyle = "#22262b";
-    ctx.fillRect(92, 24, barW, barH);
-    ctx.fillStyle = player.battery > 25 ? "#d99b38" : "#b83232";
-    ctx.fillRect(92, 24, (player.battery / CONFIG.PLAYER.MAX_BATTERY) * barW, barH);
-
-    ctx.fillStyle = "#d7d2c8";
-    ctx.fillText("STAMINA", 24, 56);
-    ctx.fillStyle = "#22262b";
-    ctx.fillRect(92, 46, barW, barH);
-    ctx.fillStyle = "#6c9e78";
-    ctx.fillRect(92, 46, (player.stamina / CONFIG.PLAYER.MAX_STAMINA) * barW, barH);
+    // Top-left status panel
+    const barW = 140;
+    const barH = 9;
+    ctx.fillStyle = "rgba(8, 10, 12, 0.82)";
+    ctx.fillRect(14, 14, 246, 108);
+    ctx.strokeStyle = "#343a42";
+    ctx.strokeRect(14, 14, 246, 108);
 
     ctx.fillStyle = "#d99b38";
-    ctx.fillText(
-      `FUSES: ${player.fusesRepaired} / ${CONFIG.GAME.TOTAL_FUSES}`,
-      24,
-      78
-    );
+    ctx.fillText(currentLevel === 1 ? "LVL 1 // TUTORIAL" : "LVL 2 // SILO 09", 24, 32);
+
+    ctx.fillStyle = "#d7d2c8";
+    ctx.fillText("HEALTH", 24, 50);
+    ctx.fillStyle = "#22262b";
+    ctx.fillRect(98, 41, barW, barH);
+    ctx.fillStyle = "#5f9e6e";
+    ctx.fillRect(98, 41, barW, barH);
+
+    ctx.fillStyle = "#d7d2c8";
+    ctx.fillText("BATTERY", 24, 70);
+    ctx.fillStyle = "#22262b";
+    ctx.fillRect(98, 61, barW, barH);
+    ctx.fillStyle = player.battery > 25 ? "#d99b38" : "#b83232";
+    ctx.fillRect(98, 61, (player.battery / CONFIG.PLAYER.MAX_BATTERY) * barW, barH);
+
+    ctx.fillStyle = "#d7d2c8";
+    ctx.fillText("STAMINA", 24, 90);
+    ctx.fillStyle = "#22262b";
+    ctx.fillRect(98, 81, barW, barH);
+    ctx.fillStyle = "#6c9e78";
+    ctx.fillRect(98, 81, (player.stamina / CONFIG.PLAYER.MAX_STAMINA) * barW, barH);
+
+    ctx.fillStyle = "#8f96a0";
+    ctx.fillText("[M] MUTE AUDIO", 24, 110);
+
+    // Top-right objectives & machinery panel
+    const rx = this.canvas.width - 254;
+    ctx.fillStyle = "rgba(8, 10, 12, 0.82)";
+    ctx.fillRect(rx, 14, 240, 108);
+    ctx.strokeStyle = "#343a42";
+    ctx.strokeRect(rx, 14, 240, 108);
+
+    const reqFuses = currentLevel === 1 ? 1 : CONFIG.GAME.TOTAL_FUSES;
+    const frozenGears = map.gears.filter((g) => g.freezeTimer > 0).length;
+    const strobeText =
+      player.strobeTimer > 0
+        ? "ACTIVE"
+        : player.strobeCooldown > 0
+        ? `CD ${player.strobeCooldown.toFixed(1)}s`
+        : "READY";
+    const empText = currentLevel === 2 ? `${Math.max(0, 10 - empTimer).toFixed(1)}s` : "OFFLINE";
+
+    ctx.fillStyle = "#d99b38";
+    ctx.fillText(`FUSES: ${player.fusesRepaired}/${reqFuses} (${map.exit.unlocked ? "OPEN" : "LOCKED"})`, rx + 12, 34);
+    ctx.fillStyle = frozenGears > 0 ? "#6eeaa5" : "#d7d2c8";
+    ctx.fillText(`GEARS FROZEN: ${frozenGears}/${map.gears.length}`, rx + 12, 56);
+    ctx.fillStyle = player.strobeCooldown > 0 ? "#b83232" : "#7ee094";
+    ctx.fillText(`STROBOSCOPE: ${strobeText}`, rx + 12, 78);
+    ctx.fillStyle = "#5ce1e6";
+    ctx.fillText(`EMP PULSE: ${empText}`, rx + 12, 100);
 
     if (promptText) {
       ctx.font = "bold 15px 'Courier New', monospace";

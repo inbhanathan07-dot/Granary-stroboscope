@@ -260,7 +260,7 @@ function update(dt) {
     showScreen(gameoverScreen);
   }
 
-  renderer.render({ map, player, enemy, camera, promptText });
+  renderer.render({ map, player, enemy, camera, promptText, currentLevel, empTimer });
   input.endFrame();
 }
 
