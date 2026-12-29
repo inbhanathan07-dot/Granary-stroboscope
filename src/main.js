@@ -102,6 +102,25 @@ function update(dt) {
     }
   }
 
+  // Update clogged auger hopper hazards (SAFE -> WARNING -> DANGER)
+  for (const hopper of map.hoppers) {
+    hopper.timer = (hopper.timer + dt) % hopper.cycle;
+    if (hopper.timer < 3.0) {
+      hopper.state = "SAFE";
+    } else if (hopper.timer < 4.2) {
+      hopper.state = "WARNING";
+    } else {
+      hopper.state = "DANGER";
+      if (Math.hypot(player.x - hopper.x, player.y - hopper.y) < hopper.radius + player.radius - 2) {
+        sound.playJumpscare();
+        document.getElementById("gameover-reason").textContent = "Claimed by a clogged auger hopper.";
+        gameState = "GAMEOVER";
+        showScreen(gameoverScreen);
+        return;
+      }
+    }
+  }
+
   // Update interactive stroboscope arrays near soil chutes
   const worldMouseX = input.mouse.x + camera.x;
   const worldMouseY = input.mouse.y + camera.y;

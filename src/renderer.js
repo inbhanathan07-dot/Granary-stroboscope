@@ -44,6 +44,7 @@ export class Renderer {
 
     this.drawMap(ctx, map);
     this.drawIndustrialPipes(ctx, map);
+    this.drawHoppers(ctx, map);
     this.drawGears(ctx, map);
     this.drawStrobeArrays(ctx, map);
     this.drawObjectives(ctx, map);
@@ -168,6 +169,53 @@ export class Renderer {
       }
     }
     ctx.restore();
+  }
+
+  drawHoppers(ctx, map) {
+    for (const hopper of map.hoppers) {
+      ctx.save();
+      ctx.translate(hopper.x, hopper.y);
+
+      // Hopper pit
+      ctx.fillStyle = "#100d0b";
+      ctx.beginPath();
+      ctx.arc(0, 0, hopper.radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (hopper.state === "WARNING") {
+        const pulse = 0.5 + 0.5 * Math.sin(hopper.timer * 18);
+        ctx.strokeStyle = `rgba(240, 168, 72, ${0.4 + pulse * 0.6})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, hopper.radius + 3, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (hopper.state === "DANGER") {
+        ctx.strokeStyle = "#d93838";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, hopper.radius + 2, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Spinning auger blades
+        ctx.rotate(hopper.timer * 16);
+        ctx.strokeStyle = "#e05a47";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-hopper.radius + 3, 0);
+        ctx.lineTo(hopper.radius - 3, 0);
+        ctx.moveTo(0, -hopper.radius + 3);
+        ctx.lineTo(0, hopper.radius - 3);
+        ctx.stroke();
+      } else {
+        ctx.strokeStyle = "#3a3530";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, hopper.radius, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
   }
 
   drawGears(ctx, map) {
