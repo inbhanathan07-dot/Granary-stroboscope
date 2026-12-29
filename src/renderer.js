@@ -44,6 +44,7 @@ export class Renderer {
 
     this.drawMap(ctx, map);
     this.drawIndustrialPipes(ctx, map);
+    this.drawGears(ctx, map);
     this.drawStrobeArrays(ctx, map);
     this.drawObjectives(ctx, map);
     this.drawEnemy(ctx, enemy);
@@ -167,6 +168,57 @@ export class Renderer {
       }
     }
     ctx.restore();
+  }
+
+  drawGears(ctx, map) {
+    for (const gear of map.gears) {
+      const frozen = gear.freezeTimer > 0;
+      ctx.save();
+      ctx.translate(gear.x, gear.y);
+      ctx.rotate(gear.angle);
+
+      // Gear teeth
+      ctx.fillStyle = frozen ? "#4f7c91" : "#4a433d";
+      ctx.strokeStyle = frozen ? "#9be7ff" : "#6b6158";
+      ctx.lineWidth = 1.5;
+      const teeth = 8;
+      for (let i = 0; i < teeth; i++) {
+        ctx.save();
+        ctx.rotate((i * Math.PI * 2) / teeth);
+        ctx.fillRect(-3, -gear.radius - 4, 6, 7);
+        ctx.restore();
+      }
+
+      // Gear body
+      ctx.beginPath();
+      ctx.arc(0, 0, gear.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Alignment notch
+      ctx.fillStyle = frozen ? "#c8f4ff" : "#d99b38";
+      ctx.fillRect(-2, -gear.radius + 2, 4, 8);
+
+      // Center axle
+      ctx.beginPath();
+      ctx.arc(0, 0, 5, 0, Math.PI * 2);
+      ctx.fillStyle = "#181a1d";
+      ctx.fill();
+      ctx.restore();
+
+      // Visual freeze effect ring
+      if (frozen) {
+        ctx.save();
+        ctx.translate(gear.x, gear.y);
+        ctx.strokeStyle = "rgba(155, 231, 255, 0.75)";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.arc(0, 0, gear.radius + 9, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
   }
 
   drawStrobeArrays(ctx, map) {

@@ -40,6 +40,7 @@ export class GameMap {
     this.tiles = [];
     this.fuses = [];
     this.strobeArrays = [];
+    this.gears = [];
     this.exit = { x: 0, y: 0, unlocked: false };
     this.playerSpawn = { x: 0, y: 0 };
     this.enemySpawn = { x: 0, y: 0 };
@@ -91,6 +92,14 @@ export class GameMap {
       { x: 5.5 * this.tileSize, y: 12.5 * this.tileSize },
       { x: 19.5 * this.tileSize, y: 12.5 * this.tileSize },
       { x: 12.5 * this.tileSize, y: 15.5 * this.tileSize },
+    ];
+
+    // Fast-spinning industrial gears
+    this.gears = [
+      { x: 8.5 * this.tileSize, y: 5.5 * this.tileSize, radius: 20, angle: 0, speed: 6.5, freezeTimer: 0 },
+      { x: 16.5 * this.tileSize, y: 5.5 * this.tileSize, radius: 20, angle: 1.1, speed: -7.2, freezeTimer: 0 },
+      { x: 8.5 * this.tileSize, y: 12.5 * this.tileSize, radius: 20, angle: 0.5, speed: 7.0, freezeTimer: 0 },
+      { x: 16.5 * this.tileSize, y: 12.5 * this.tileSize, radius: 20, angle: 2.0, speed: -6.8, freezeTimer: 0 },
     ];
   }
 

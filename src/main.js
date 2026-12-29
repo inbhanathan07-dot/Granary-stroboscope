@@ -72,6 +72,24 @@ function update(dt) {
   enemy.update(dt, player, map);
   updateCamera(dt);
 
+  // Update fast-spinning industrial gears & flash-alignment freeze
+  const flashActive = player.flashBurstTimer > 0 || player.strobeTimer > 0;
+  for (const gear of map.gears) {
+    if (gear.freezeTimer > 0) {
+      gear.freezeTimer = Math.max(0, gear.freezeTimer - dt);
+    } else {
+      gear.angle += gear.speed * dt;
+      if (flashActive) {
+        const dGear = Math.hypot(gear.x - player.x, gear.y - player.y);
+        const aligned = Math.abs(Math.sin(gear.angle)) < 0.35;
+        if (dGear < CONFIG.FLASHLIGHT.RANGE && aligned && map.hasLineOfSight(player.x, player.y, gear.x, gear.y)) {
+          gear.freezeTimer = 3.2;
+          sound.playClick();
+        }
+      }
+    }
+  }
+
   // Update interactive stroboscope arrays near soil chutes
   const worldMouseX = input.mouse.x + camera.x;
   const worldMouseY = input.mouse.y + camera.y;
