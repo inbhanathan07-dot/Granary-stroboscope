@@ -1,8 +1,10 @@
 export class SoundEngine {
   constructor() {
     this.ctx = null;
+    this.masterGain = null;
     this.droneGain = null;
     this.initialized = false;
+    this.muted = false;
   }
 
   init() {
@@ -11,8 +13,19 @@ export class SoundEngine {
     if (!AudioCtx) return;
 
     this.ctx = new AudioCtx();
+    this.masterGain = this.ctx.createGain();
+    this.masterGain.gain.value = this.muted ? 0 : 1;
+    this.masterGain.connect(this.ctx.destination);
     this.initialized = true;
     this.startAmbientDrone();
+  }
+
+  toggleMute() {
+    this.muted = !this.muted;
+    if (this.masterGain) {
+      this.masterGain.gain.value = this.muted ? 0 : 1;
+    }
+    return this.muted;
   }
 
   resume() {
@@ -41,7 +54,7 @@ export class SoundEngine {
     osc1.connect(filter);
     osc2.connect(filter);
     filter.connect(this.droneGain);
-    this.droneGain.connect(this.ctx.destination);
+    this.droneGain.connect(this.masterGain);
 
     osc1.start();
     osc2.start();
@@ -137,6 +150,22 @@ export class SoundEngine {
     gain.connect(this.ctx.destination);
     osc.start(now);
     osc.stop(now + 0.18);
+  }
+
+  playHopperWarning() {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(420, now);
+    osc.frequency.setValueAtTime(320, now + 0.08);
+    gain.gain.setValueAtTime(0.08, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.19);
   }
 
   playEmpZap() {

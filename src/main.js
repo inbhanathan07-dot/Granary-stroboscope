@@ -74,6 +74,11 @@ function updateCamera(dt) {
 
 function update(dt) {
   renderer.updateDust(dt);
+  if (input.wasPressed("KeyM")) {
+    const muted = sound.toggleMute();
+    levelBannerText = muted ? "AUDIO MUTED [M]" : "AUDIO UNMUTED [M]";
+    levelBannerTimer = 1.4;
+  }
   if (gameState !== "PLAYING") return;
 
   const { strobeTriggered } = player.update(dt, input, camera, map, sound);
@@ -130,11 +135,13 @@ function update(dt) {
 
   // Update clogged auger hopper hazards (SAFE -> WARNING -> DANGER)
   for (const hopper of map.hoppers) {
+    const prevState = hopper.state;
     hopper.timer = (hopper.timer + dt) % hopper.cycle;
     if (hopper.timer < 3.0) {
       hopper.state = "SAFE";
     } else if (hopper.timer < 4.2) {
       hopper.state = "WARNING";
+      if (prevState !== "WARNING") sound.playHopperWarning();
     } else {
       hopper.state = "DANGER";
       if (Math.hypot(player.x - hopper.x, player.y - hopper.y) < hopper.radius + player.radius - 2) {
