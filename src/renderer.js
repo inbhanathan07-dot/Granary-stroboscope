@@ -310,6 +310,22 @@ export class Renderer {
         ctx.fill();
       }
       ctx.restore();
+
+      // Electrical warning effect & lock timer when EMP locked
+      if (arr.empLockTimer > 0) {
+        ctx.save();
+        ctx.translate(arr.x, arr.y);
+        ctx.strokeStyle = "#5ce1e6";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 15, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.font = "bold 11px 'Courier New', monospace";
+        ctx.fillStyle = "#5ce1e6";
+        ctx.fillText(`${arr.empLockTimer.toFixed(1)}s`, -12, -18);
+        ctx.restore();
+      }
     }
   }
 

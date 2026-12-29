@@ -25,6 +25,8 @@ let level1StrobeUsed = false;
 let level1GearFrozen = false;
 let levelBannerTimer = 0;
 let levelBannerText = "";
+let empTimer = 0;
+let lastUsedArray = null;
 let map;
 let player;
 let enemy;
@@ -40,6 +42,8 @@ function loadLevel(level) {
   currentLevel = level;
   level1StrobeUsed = false;
   level1GearFrozen = false;
+  empTimer = 0;
+  lastUsedArray = null;
   map = new GameMap(level);
   player = new Player(map.playerSpawn.x, map.playerSpawn.y);
   enemy = new Enemy(map.enemySpawn.x, map.enemySpawn.y, map.patrolPoints);
@@ -148,7 +152,20 @@ function update(dt) {
   const worldMouseY = input.mouse.y + camera.y;
   let promptText = "";
 
+  // Periodic EMP pulses in Level 2
+  if (currentLevel === 2) {
+    empTimer += dt;
+    if (empTimer >= 10.0) {
+      empTimer = 0;
+      if (lastUsedArray) {
+        lastUsedArray.empLockTimer = 5.0;
+        sound.playClick();
+      }
+    }
+  }
+
   for (const arr of map.strobeArrays) {
+    if (arr.empLockTimer > 0) arr.empLockTimer = Math.max(0, arr.empLockTimer - dt);
     if (arr.cooldown > 0) arr.cooldown = Math.max(0, arr.cooldown - dt);
     if (arr.activeTimer > 0) {
       arr.activeTimer = Math.max(0, arr.activeTimer - dt);
@@ -163,11 +180,14 @@ function update(dt) {
     const dPlayer = Math.hypot(arr.x - player.x, arr.y - player.y);
     if (dPlayer < CONFIG.PLAYER.INTERACT_RANGE) {
       arr.angle = Math.atan2(worldMouseY - arr.y, worldMouseX - arr.x);
-      if (arr.cooldown <= 0) {
+      if (arr.empLockTimer > 0) {
+        promptText = `EMP LOCKED (${arr.empLockTimer.toFixed(1)}s) — USE ANOTHER SWITCH`;
+      } else if (arr.cooldown <= 0) {
         promptText = "[E / CLICK] ACTIVATE STROBOSCOPE ARRAY";
         if (input.wasPressed("KeyE") || input.consumeClick()) {
           arr.activeTimer = 2.4;
           arr.cooldown = 4.5;
+          lastUsedArray = arr;
           if (currentLevel === 1) level1StrobeUsed = true;
           sound.playStrobe();
         }
