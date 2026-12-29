@@ -4,6 +4,11 @@ export class Player {
   constructor(x, y) {
     this.x = x;
     this.y = y;
+    this.vx = 0;
+    this.vy = 0;
+    this.z = 0;
+    this.vz = 0;
+    this.isGrounded = true;
     this.radius = CONFIG.PLAYER.RADIUS;
     this.angle = 0;
 
@@ -45,10 +50,36 @@ export class Player {
 
     if (moving) {
       const len = Math.hypot(mx, my);
-      const speed = wantsSprint ? CONFIG.PLAYER.SPRINT_SPEED : CONFIG.PLAYER.WALK_SPEED;
-      this.x += (mx / len) * speed * dt;
-      this.y += (my / len) * speed * dt;
-      map.resolveCircleCollision(this);
+      const maxSpeed = wantsSprint ? CONFIG.PLAYER.SPRINT_SPEED : CONFIG.PLAYER.WALK_SPEED;
+      const targetVx = (mx / len) * maxSpeed;
+      const targetVy = (my / len) * maxSpeed;
+      const blend = Math.min(1, CONFIG.PLAYER.ACCEL * dt / maxSpeed);
+      this.vx += (targetVx - this.vx) * blend;
+      this.vy += (targetVy - this.vy) * blend;
+    } else {
+      const damp = Math.exp(-CONFIG.PLAYER.FRICTION * dt);
+      this.vx *= damp;
+      this.vy *= damp;
+    }
+
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
+    map.resolveCircleCollision(this);
+
+    // Jumping & Gravity
+    if (input.wasPressed("KeyJ") && this.isGrounded) {
+      this.vz = CONFIG.PLAYER.JUMP_VELOCITY;
+      this.isGrounded = false;
+    }
+
+    if (!this.isGrounded) {
+      this.vz -= CONFIG.PLAYER.GRAVITY * dt;
+      this.z += this.vz * dt;
+      if (this.z <= 0) {
+        this.z = 0;
+        this.vz = 0;
+        this.isGrounded = true;
+      }
     }
 
     // Flashlight toggle

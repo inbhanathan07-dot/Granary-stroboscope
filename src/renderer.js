@@ -193,7 +193,15 @@ export class Renderer {
 
   drawPlayer(ctx, player) {
     ctx.save();
-    ctx.translate(player.x, player.y);
+    // Ground shadow when jumping
+    ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+    ctx.beginPath();
+    ctx.ellipse(player.x, player.y + 4, player.radius * 0.9, player.radius * 0.6, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const scale = 1 + player.z * 0.004;
+    ctx.translate(player.x, player.y - player.z * 0.45);
+    ctx.scale(scale, scale);
     ctx.rotate(player.angle);
 
     ctx.fillStyle = "#c9bfa8";
