@@ -115,6 +115,15 @@ function update(dt) {
     }
   }
 
+  // Level 2 dual-target stroboscope gear-sync challenge
+  if (currentLevel === 2 && map.gears.length >= 4) {
+    const upperSynced = map.gears[0].freezeTimer > 0 && map.gears[1].freezeTimer > 0;
+    const lowerSynced = map.gears[2].freezeTimer > 0 && map.gears[3].freezeTimer > 0;
+    if ((upperSynced || lowerSynced) && !promptText) {
+      promptText = "DUAL-LANE SYNC ACTIVE — CROSS SPLIT LANES SAFELY";
+    }
+  }
+
   // Update clogged auger hopper hazards (SAFE -> WARNING -> DANGER)
   for (const hopper of map.hoppers) {
     hopper.timer = (hopper.timer + dt) % hopper.cycle;
