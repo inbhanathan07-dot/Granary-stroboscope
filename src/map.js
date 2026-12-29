@@ -118,6 +118,10 @@ export class GameMap {
         }
       }
     }
+
+    // Clamp entity strictly inside the playable area
+    entity.x = Math.max(r, Math.min(entity.x, this.width - r));
+    entity.y = Math.max(r, Math.min(entity.y, this.height - r));
   }
 
   hasLineOfSight(x1, y1, x2, y2) {

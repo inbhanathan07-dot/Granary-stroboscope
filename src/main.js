@@ -42,11 +42,18 @@ function startGame() {
   showScreen(null);
 }
 
-function updateCamera() {
-  const targetX = player.x - canvas.width / 2;
-  const targetY = player.y - canvas.height / 2;
-  camera.x = Math.max(0, Math.min(targetX, map.width - canvas.width));
-  camera.y = Math.max(0, Math.min(targetY, map.height - canvas.height));
+function updateCamera(dt) {
+  const maxCamX = Math.max(0, map.width - canvas.width);
+  const maxCamY = Math.max(0, map.height - canvas.height);
+  const targetX = Math.max(0, Math.min(player.x - canvas.width / 2, maxCamX));
+  const targetY = Math.max(0, Math.min(player.y - canvas.height / 2, maxCamY));
+
+  const smooth = Math.min(1, 10 * dt);
+  camera.x += (targetX - camera.x) * smooth;
+  camera.y += (targetY - camera.y) * smooth;
+
+  camera.x = Math.max(0, Math.min(camera.x, maxCamX));
+  camera.y = Math.max(0, Math.min(camera.y, maxCamY));
 }
 
 function update(dt) {
@@ -63,7 +70,7 @@ function update(dt) {
   }
 
   enemy.update(dt, player, map);
-  updateCamera();
+  updateCamera(dt);
 
   // Check fuse box / exit interactions
   let promptText = "";
