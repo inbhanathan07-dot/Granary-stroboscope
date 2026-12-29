@@ -20,9 +20,19 @@ export class Renderer {
       vy: 6 + Math.random() * 14,
       alpha: 0.15 + Math.random() * 0.35,
     }));
+
+    this.fxTime = 0;
+    this.distortionTimer = 0;
   }
 
   updateDust(dt) {
+    this.fxTime += dt;
+    if (this.distortionTimer > 0) {
+      this.distortionTimer = Math.max(0, this.distortionTimer - dt);
+    } else if (Math.random() < dt * 0.18) {
+      this.distortionTimer = 0.12;
+    }
+
     for (const p of this.dust) {
       p.x += p.vx * dt;
       p.y += p.vy * dt;
@@ -54,8 +64,10 @@ export class Renderer {
     ctx.restore();
 
     this.drawLighting(ctx, map, player, camera);
+    this.drawIndustrialFog(ctx);
     this.drawDust(ctx);
     this.drawVignette(ctx);
+    this.drawDistortion(ctx);
     this.drawHUD(ctx, player, map, promptText);
   }
 
@@ -427,8 +439,9 @@ export class Renderer {
     lCtx.globalCompositeOperation = "source-over";
     lCtx.clearRect(0, 0, width, height);
 
-    // Strobe flash briefly illuminates the whole room
-    const darknessAlpha = player.strobeTimer > 0 ? 0.18 : 0.94;
+    // Strobe flash briefly illuminates the whole room; subtle horror light flicker
+    const flicker = Math.sin(this.fxTime * 23) * 0.015 + (Math.random() < 0.04 ? 0.04 : 0);
+    const darknessAlpha = player.strobeTimer > 0 ? 0.18 : Math.min(0.97, 0.93 + flicker);
     lCtx.fillStyle = `rgba(4, 5, 7, ${darknessAlpha})`;
     lCtx.fillRect(0, 0, width, height);
 
@@ -517,6 +530,31 @@ export class Renderer {
       ctx.fill();
       ctx.restore();
     }
+  }
+
+  drawIndustrialFog(ctx) {
+    ctx.save();
+    for (let i = 0; i < 3; i++) {
+      const y = ((this.fxTime * 12 + i * 190) % (this.canvas.height + 120)) - 60;
+      const fogGrad = ctx.createLinearGradient(0, y - 40, 0, y + 40);
+      fogGrad.addColorStop(0, "rgba(28, 32, 36, 0)");
+      fogGrad.addColorStop(0.5, "rgba(42, 46, 50, 0.09)");
+      fogGrad.addColorStop(1, "rgba(28, 32, 36, 0)");
+      ctx.fillStyle = fogGrad;
+      ctx.fillRect(0, y - 40, this.canvas.width, 80);
+    }
+    ctx.restore();
+  }
+
+  drawDistortion(ctx) {
+    if (this.distortionTimer <= 0) return;
+    ctx.save();
+    ctx.fillStyle = "rgba(217, 155, 56, 0.07)";
+    for (let i = 0; i < 4; i++) {
+      const sy = Math.random() * this.canvas.height;
+      ctx.fillRect(0, sy, this.canvas.width, 2 + Math.random() * 4);
+    }
+    ctx.restore();
   }
 
   drawDust(ctx) {
