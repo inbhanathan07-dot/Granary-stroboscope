@@ -255,6 +255,17 @@ export class Renderer {
       ctx.fill();
       ctx.stroke();
 
+      // Inner spokes
+      ctx.strokeStyle = frozen ? "#7bc4d8" : "#2b2622";
+      ctx.lineWidth = 2;
+      for (let s = 0; s < 4; s++) {
+        const a = (s * Math.PI) / 2;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(a) * (gear.radius - 3), Math.sin(a) * (gear.radius - 3));
+        ctx.stroke();
+      }
+
       // Alignment notch
       ctx.fillStyle = frozen ? "#c8f4ff" : "#d99b38";
       ctx.fillRect(-2, -gear.radius + 2, 4, 8);
@@ -638,7 +649,7 @@ export class Renderer {
         : player.strobeCooldown > 0
         ? `CD ${player.strobeCooldown.toFixed(1)}s`
         : "READY";
-    const empText = currentLevel === 2 ? `${Math.max(0, 10 - empTimer).toFixed(1)}s` : "OFFLINE";
+    const empText = currentLevel === 2 ? `${Math.max(0, 7.5 - empTimer).toFixed(1)}s` : "OFFLINE";
 
     ctx.fillStyle = "#d99b38";
     ctx.fillText(`FUSES: ${player.fusesRepaired}/${reqFuses} (${map.exit.unlocked ? "OPEN" : "LOCKED"})`, rx + 12, 34);
