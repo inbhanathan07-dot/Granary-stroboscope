@@ -119,20 +119,24 @@ export class GameMap {
       { x: 12.5 * this.tileSize, y: 15.5 * this.tileSize },
     ];
 
-    // Fast-spinning industrial gears
+    // Fast-spinning industrial gears (split-lane machinery)
     this.gears = [
       { x: 8.5 * this.tileSize, y: 5.5 * this.tileSize, radius: 20, angle: 0, speed: 6.5, freezeTimer: 0 },
       { x: 16.5 * this.tileSize, y: 5.5 * this.tileSize, radius: 20, angle: 1.1, speed: -7.2, freezeTimer: 0 },
       { x: 8.5 * this.tileSize, y: 12.5 * this.tileSize, radius: 20, angle: 0.5, speed: 7.0, freezeTimer: 0 },
       { x: 16.5 * this.tileSize, y: 12.5 * this.tileSize, radius: 20, angle: 2.0, speed: -6.8, freezeTimer: 0 },
+      { x: 12.5 * this.tileSize, y: 2.5 * this.tileSize, radius: 20, angle: 0.8, speed: 7.8, freezeTimer: 0 },
+      { x: 12.5 * this.tileSize, y: 14.5 * this.tileSize, radius: 20, angle: 1.7, speed: -7.5, freezeTimer: 0 },
     ];
 
     // Clogged auger hopper hazards
     this.hoppers = [
-      { x: 12.5 * this.tileSize, y: 5.5 * this.tileSize, radius: 18, timer: 0, cycle: 5.5, state: "SAFE" },
-      { x: 6.5 * this.tileSize, y: 8.5 * this.tileSize, radius: 18, timer: 2.2, cycle: 5.5, state: "SAFE" },
-      { x: 18.5 * this.tileSize, y: 8.5 * this.tileSize, radius: 18, timer: 3.8, cycle: 5.5, state: "SAFE" },
-      { x: 12.5 * this.tileSize, y: 15.0 * this.tileSize, radius: 18, timer: 1.1, cycle: 5.5, state: "SAFE" },
+      { x: 12.5 * this.tileSize, y: 5.5 * this.tileSize, radius: 18, timer: 0, cycle: 5.0, state: "SAFE" },
+      { x: 6.5 * this.tileSize, y: 8.5 * this.tileSize, radius: 18, timer: 2.0, cycle: 5.0, state: "SAFE" },
+      { x: 18.5 * this.tileSize, y: 8.5 * this.tileSize, radius: 18, timer: 3.5, cycle: 5.0, state: "SAFE" },
+      { x: 12.5 * this.tileSize, y: 15.0 * this.tileSize, radius: 18, timer: 1.0, cycle: 5.0, state: "SAFE" },
+      { x: 4.5 * this.tileSize, y: 5.5 * this.tileSize, radius: 18, timer: 2.8, cycle: 5.0, state: "SAFE" },
+      { x: 20.5 * this.tileSize, y: 12.5 * this.tileSize, radius: 18, timer: 4.1, cycle: 5.0, state: "SAFE" },
     ];
   }
 
