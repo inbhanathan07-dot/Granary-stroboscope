@@ -206,18 +206,24 @@ export class Renderer {
       ctx.fill();
       ctx.restore();
 
-      // Visual freeze effect ring
+      // Visual freeze effect & safe boarding gap indicator
+      ctx.save();
+      ctx.translate(gear.x, gear.y);
       if (frozen) {
-        ctx.save();
-        ctx.translate(gear.x, gear.y);
-        ctx.strokeStyle = "rgba(155, 231, 255, 0.75)";
+        ctx.strokeStyle = "rgba(110, 235, 165, 0.85)";
         ctx.lineWidth = 2;
-        ctx.setLineDash([5, 4]);
+        ctx.setLineDash([6, 4]);
         ctx.beginPath();
         ctx.arc(0, 0, gear.radius + 9, 0, Math.PI * 2);
         ctx.stroke();
-        ctx.restore();
+      } else {
+        ctx.strokeStyle = "rgba(184, 50, 50, 0.45)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, gear.radius + 8, 0, Math.PI * 2);
+        ctx.stroke();
       }
+      ctx.restore();
     }
   }
 

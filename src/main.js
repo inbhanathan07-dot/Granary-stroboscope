@@ -87,6 +87,18 @@ function update(dt) {
           sound.playClick();
         }
       }
+
+      // Block unsafe crossing while gear is spinning
+      const dx = player.x - gear.x;
+      const dy = player.y - gear.y;
+      const dist = Math.hypot(dx, dy);
+      const minSafeDist = gear.radius + player.radius + 6;
+      if (dist < minSafeDist) {
+        const nx = dx / (dist || 1);
+        const ny = dy / (dist || 1);
+        player.x = gear.x + nx * minSafeDist;
+        player.y = gear.y + ny * minSafeDist;
+      }
     }
   }
 
