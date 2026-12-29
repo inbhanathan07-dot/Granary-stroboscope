@@ -82,6 +82,10 @@ function update(dt) {
     levelBannerText = muted ? "AUDIO MUTED [M]" : "AUDIO UNMUTED [M]";
     levelBannerTimer = 1.4;
   }
+  if (input.wasPressed("KeyR") && gameState !== "TITLE") {
+    startGame();
+    return;
+  }
   if (gameState !== "PLAYING") return;
 
   const { strobeTriggered } = player.update(dt, input, camera, map, sound);
