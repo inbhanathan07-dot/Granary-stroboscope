@@ -20,6 +20,7 @@ const sound = new SoundEngine();
 const renderer = new Renderer(canvas);
 
 let gameState = "TITLE"; // TITLE | PLAYING | GAMEOVER | VICTORY
+let currentLevel = 1;
 let map;
 let player;
 let enemy;
@@ -31,13 +32,18 @@ function showScreen(screen) {
   if (screen) screen.classList.add("active");
 }
 
+function loadLevel(level) {
+  currentLevel = level;
+  map = new GameMap(level);
+  player = new Player(map.playerSpawn.x, map.playerSpawn.y);
+  enemy = new Enemy(map.enemySpawn.x, map.enemySpawn.y, map.patrolPoints);
+  camera = { x: 0, y: 0 };
+}
+
 function startGame() {
   sound.init();
   sound.resume();
-
-  map = new GameMap();
-  player = new Player(map.playerSpawn.x, map.playerSpawn.y);
-  enemy = new Enemy(map.enemySpawn.x, map.enemySpawn.y, map.patrolPoints);
+  loadLevel(1);
   gameState = "PLAYING";
   showScreen(null);
 }
@@ -160,7 +166,8 @@ function update(dt) {
         fuse.repaired = true;
         player.fusesRepaired += 1;
         sound.playRepair();
-        if (player.fusesRepaired >= CONFIG.GAME.TOTAL_FUSES) {
+        const requiredFuses = currentLevel === 1 ? 1 : CONFIG.GAME.TOTAL_FUSES;
+        if (player.fusesRepaired >= requiredFuses) {
           map.exit.unlocked = true;
         }
       }
@@ -169,15 +176,24 @@ function update(dt) {
   }
 
   if (!promptText && Math.hypot(map.exit.x - player.x, map.exit.y - player.y) < CONFIG.PLAYER.INTERACT_RANGE) {
+    const requiredFuses = currentLevel === 1 ? 1 : CONFIG.GAME.TOTAL_FUSES;
     if (map.exit.unlocked) {
-      promptText = "[E] ENTER SERVICE LIFT";
+      promptText = currentLevel === 1 ? "[E] ENTER SILO 09 LIFT" : "[E] ENTER SERVICE LIFT";
       if (input.wasPressed("KeyE")) {
+        if (currentLevel === 1) {
+          loadLevel(2);
+          return;
+        }
         gameState = "VICTORY";
         showScreen(victoryScreen);
       }
     } else {
-      promptText = `SERVICE LIFT LOCKED (${player.fusesRepaired}/${CONFIG.GAME.TOTAL_FUSES} FUSES)`;
+      promptText = `SERVICE LIFT LOCKED (${player.fusesRepaired}/${requiredFuses} FUSES)`;
     }
+  }
+
+  if (!promptText && currentLevel === 1) {
+    promptText = "TUTORIAL: [F] FLASH TO FREEZE GEAR | [E] REPAIR FUSE & ENTER LIFT";
   }
 
   // Check enemy catch

@@ -8,6 +8,16 @@ import { CONFIG } from "./config.js";
 // 'E' = Service Lift (Exit)
 // 'P' = Player Spawn
 // 'M' = Enemy Spawn
+const TUTORIAL_MAP = [
+  "###############",
+  "#P..G.......F.#",
+  "#.............#",
+  "#......S......#",
+  "#.............#",
+  "#...........E.#",
+  "###############",
+];
+
 const RAW_MAP = [
   "#########################",
   "#P..#.......G.......#..F#",
@@ -30,10 +40,12 @@ const RAW_MAP = [
 ];
 
 export class GameMap {
-  constructor() {
+  constructor(level = 1) {
+    this.level = level;
+    this.rawMap = level === 1 ? TUTORIAL_MAP : RAW_MAP;
     this.tileSize = CONFIG.TILE_SIZE;
-    this.rows = RAW_MAP.length;
-    this.cols = RAW_MAP[0].length;
+    this.rows = this.rawMap.length;
+    this.cols = this.rawMap[0].length;
     this.width = this.cols * this.tileSize;
     this.height = this.rows * this.tileSize;
 
@@ -54,7 +66,7 @@ export class GameMap {
     for (let r = 0; r < this.rows; r++) {
       const row = [];
       for (let c = 0; c < this.cols; c++) {
-        const ch = RAW_MAP[r][c];
+        const ch = this.rawMap[r][c];
         const cx = (c + 0.5) * this.tileSize;
         const cy = (r + 0.5) * this.tileSize;
 
@@ -83,6 +95,18 @@ export class GameMap {
         }
       }
       this.tiles.push(row);
+    }
+
+    if (this.level === 1) {
+      this.patrolPoints = [{ x: 12.5 * this.tileSize, y: 3.5 * this.tileSize }];
+      this.gears = [
+        { x: 7.5 * this.tileSize, y: 1.5 * this.tileSize, radius: 20, angle: 0, speed: 5.5, freezeTimer: 0 },
+      ];
+      this.hoppers = [
+        { x: 10.5 * this.tileSize, y: 4.5 * this.tileSize, radius: 18, timer: 0, cycle: 5.5, state: "SAFE" },
+      ];
+      this.enemySpawn = { x: -200, y: -200 };
+      return;
     }
 
     // Key intersections for the Stalker to patrol
